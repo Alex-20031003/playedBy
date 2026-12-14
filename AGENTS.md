@@ -10,15 +10,17 @@ Do not create, edit, or delete application code, tests, dependencies, configurat
 
 Treat one independently verifiable outcome as one task. Scope each task to the application that owns the change. For example, the backend can implement and test the wishlist endpoint. The frontend can then connect its button to that endpoint. When both applications are requested, verify the full interaction as well.
 
-Run Git commands in the repository that owns the affected files. Determine its root with `git rev-parse --show-toplevel` from the application directory. Use that repository's branch and remote for the task commit and push.
+Use `main` for releases and `dev` for integrating completed tasks. Do not make task commits on either branch. Before starting a task, update local `dev` from `origin/dev` with a fast-forward pull, then create a dedicated branch from `dev`, such as `feat/auth`, `fix/session-expiry`, or `docs/git-workflow`. If the task already has a branch, continue on that branch. Keep each task's commits on its branch, push that branch, and integrate it into `dev` after its checks pass. Update `main` from `dev` only for a release.
 
-1. Before editing, inspect `git status --short --branch`, the current branch, its upstream, and any staged changes. Use the branch specified for the task or the repository's existing branch workflow. Preserve other contributors' changes, including staged work.
+Run Git commands in the repository that owns the affected files. Determine its root with `git rev-parse --show-toplevel` from the application directory. Use the task branch and its remote for the task commit and push.
+
+1. Before editing, inspect `git status --short --branch`, the current branch, its upstream, and any staged changes. Check whether the task branch already exists; otherwise create it from an up-to-date `dev`. Preserve other contributors' changes, including staged work.
 2. Identify the observable result. Inspect the relevant implementation, lockfile, migrations, and package scripts. Implement the smallest complete change that delivers the result.
 3. Run the applicable checks from the repository's scripts. For behavior changes, exercise the normal entry point and cover the failure case most likely to regress. Fix failures introduced by the task.
 4. Stage only task-owned files or hunks. Review the staged diff and run `git diff --cached --check`. If unrelated changes are already staged, isolate the task commit while preserving the existing index entries. Exclude credentials, local environment files, and unrelated edits.
 5. Commit the verified task with a concise English message describing the outcome, for example `feat(library): persist wishlist selections`. Include its migration and regression test in the same commit when applicable.
-6. **Push immediately after each task commit, before starting the next task.** Push the current task branch to its configured upstream. For a new branch, set its upstream on the designated remote with `git push -u <remote> <branch>`. Confirm the push succeeded.
-7. Report the result, checks run, branch, short commit SHA, and push status. If the remote is missing, access is denied, or the branch rejects the push, preserve the local commit and report the exact blocker. Never force-push shared history to make a task appear complete.
+6. **Push immediately after each task commit, before starting the next task.** Push the task branch to its configured upstream. For a new branch, set its upstream on the designated remote with `git push -u <remote> <branch>`. Confirm the push succeeded. Integrate the verified task branch into `dev`; never use a force push to do so.
+7. Report the result, checks run, task branch, short commit SHA, and push and integration status. If the remote is missing, access is denied, or the branch rejects the push, preserve the local commit and report the exact blocker. Never force-push shared history to make a task appear complete.
 
 ## Application boundaries
 
