@@ -1,9 +1,10 @@
-import 'dotenv/config';
 import { Module } from '@nestjs/common';
-import { AuthModule } from './modules/auth/auth.module.js';
-import { DatabaseModule } from './modules/database/database.module.js';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
 
 @Module({
-  imports: [DatabaseModule, AuthModule],
+  imports: [],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule {}
