@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService } from '#src/prisma/prisma.service.js';
 import { type ICreateLocalUserInput } from './auth.types.js';
 
 @Injectable()
