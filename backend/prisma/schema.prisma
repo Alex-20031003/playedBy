@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  username String @unique @db.VarChar(30)
+  email String? @unique @db.VarChar(254)
+  passwordHash String? @map("password_hash")
+  createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz() @map("updated_at")
+
+  profile Profile?
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Profile {
+  userId String @unique @id @db.Uuid @map("user_id")
+  firstName String? @db.VarChar(64) @map("first_name")
+  lastName String? @db.VarChar(64) @map("last_name")
+  bio String? @db.Text()
+  avatarUrl String? @db.Text() @map("avatar_url")
+  updatedAt DateTime @updatedAt @db.Timestamptz() @map("updated_at")
+
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Session {
+  id String @id
+  expiresAt DateTime @db.Timestamptz() @map("expires_at")
+  lastActiveAt DateTime @default(now()) @db.Timestamptz() @map("last_active_at")
+  createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
+
+  userId String @db.Uuid @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
