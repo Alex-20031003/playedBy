@@ -3,8 +3,8 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { SignUpDto } from '#src/modules/auth/dto/sign-up.dto.js';
-import { SignInDto } from '#src/modules/auth/dto/sign-in.dto.js';
+import { SignUpDto } from '@/modules/auth/dto/sign-up.dto.js';
+import { SignInDto } from '@/modules/auth/dto/sign-in.dto.js';
 import { PasswordHasher } from '@nestjs/authentication';
 import { AuthRepository } from './auth.repository.js';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';

@@ -27,7 +27,7 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, and `__dirname` doesn't exist (use `import.meta.dirname`).
 
-Use the `#src/` alias for imports across source directories, including imports from subdirectories. Keep `./` imports for files in the same directory. Both forms use `.js` extensions for TypeScript source modules.
+Use the `@/` alias for imports across source directories, including imports from subdirectories. Keep `./` imports for files in the same directory. Both forms use `.js` extensions for TypeScript source modules. Build the runnable JavaScript through Nest CLI so aliases are resolved.
 
 In this project, `src/main.ts` creates the app and listens on `PORT` (4200 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. The backend currently has no automated test runner configured.
 

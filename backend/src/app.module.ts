@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { AuthModule } from '#src/modules/auth/auth.module.js';
+import { AuthModule } from '@/modules/auth/auth.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { ThrottlerModule } from '@nestjs/throttler'
 

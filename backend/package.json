@@ -6,9 +6,6 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "imports": {
-    "#src/*": "./dist/*"
-  },
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
