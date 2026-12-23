@@ -48,6 +48,18 @@ Keep route-specific code next to its page. For example, `src/app/library/library
 - Keep bootstrap in `back/src/main.ts` and top-level module composition in `back/src/app.module.ts`. Keep the schema at `back/prisma/schema.prisma` and version SQL migrations in the adjacent `migrations/` directory.
 - Colocate unit tests with their subjects. Place API end-to-end scenarios under `back/test/`. Keep generated Prisma types inside the server boundary and expose explicit REST response shapes to the web app.
 
+#### Backend endpoint workflow
+
+Work through one endpoint at a time, from the HTTP request down to data access. Follow this order when planning, explaining and implementing every backend endpoint. Reuse existing layers and add only what the endpoint needs.
+
+1. Review middleware, guards, inbound interceptors and pipes in that order. Check existing global protections, access rules and input validation.
+2. Define the controller route, HTTP inputs, response and status codes. Delegate the operation to the service.
+3. Implement the service's business rules and transaction boundaries. Call provider adapters here when needed.
+4. Implement repository queries and writes required by the service.
+5. Trace the response through outbound interceptors and check exception handling. Verify success and the most likely failure through the HTTP endpoint before moving on.
+
+For Steam authentication, keep sign-in, linking and callback routes in the existing `AuthController`. Keep `SteamAuthService`, the OpenID provider and Steam-specific repositories in `modules/auth/steam/`.
+
 ## Naming conventions
 
 Use English for new identifiers. Framework-reserved names and existing external contracts take precedence over general file naming. Apply these project defaults to new code.
