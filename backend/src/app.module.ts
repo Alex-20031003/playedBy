@@ -3,7 +3,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from '@/modules/auth/auth.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
-import { ThrottlerModule } from '@nestjs/throttler'
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -12,8 +12,11 @@ import { ThrottlerModule } from '@nestjs/throttler'
       globalGuard: true,
       session: {
         absoluteTtl: '7d',
+        idleTtl: '1d',
         touchInterval: '5m',
-        trustedOrigins: [process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000'],
+        trustedOrigins: [
+          process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
+        ],
         cookie: {
           sameSite: 'lax',
           secure: process.env.NODE_ENV === 'dev' ? false : true,
@@ -32,4 +35,4 @@ import { ThrottlerModule } from '@nestjs/throttler'
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}
