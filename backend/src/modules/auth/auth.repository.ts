@@ -4,7 +4,7 @@ import { type ICreateLocalUserInput } from './auth.types.js';
 
 @Injectable()
 export class AuthRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   createLocalUser(input: ICreateLocalUserInput) {
     return this.prisma.user.create({
@@ -17,7 +17,7 @@ export class AuthRepository {
       select: {
         id: true,
         username: true,
-      }
+      },
     });
   }
 
@@ -27,7 +27,7 @@ export class AuthRepository {
       select: {
         id: true,
         username: true,
-      }
+      },
     });
   }
 
@@ -38,7 +38,7 @@ export class AuthRepository {
       },
       select: {
         id: true,
-      }
+      },
     });
   }
 

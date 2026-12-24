@@ -14,7 +14,7 @@ export class AuthService {
   constructor(
     private readonly passwordHasher: PasswordHasher,
     private readonly authRepository: AuthRepository,
-  ) { }
+  ) {}
 
   async signUp(input: SignUpDto) {
     const email = input.email.toLowerCase();

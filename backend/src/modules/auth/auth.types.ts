@@ -5,6 +5,6 @@ export interface ICreateLocalUserInput {
 }
 
 export interface IAuthUser {
-  id: string
-  username: string
+  id: string;
+  username: string;
 }
