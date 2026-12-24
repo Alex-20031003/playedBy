@@ -18,7 +18,7 @@ export class SessionRepository implements SessionStore {
   }
 
   async createSession(record: SessionRecord): Promise<void> {
-    await this.deleteSessionExpiredAt()
+    await this.deleteSessionExpiredAt();
 
     await this.prisma.session.create({
       data: {
@@ -83,9 +83,9 @@ export class SessionRepository implements SessionStore {
     return await this.prisma.session.deleteMany({
       where: {
         expiresAt: {
-          lte: new Date()
-        }
-      }
-    })
+          lte: new Date(),
+        },
+      },
+    });
   }
 }
