@@ -7,6 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
+enum SteamAuthPurpose {
+  SIGN_IN
+  CONNECT
+}
 
 model User {
   id String @id @default(uuid()) @db.Uuid
@@ -18,6 +22,7 @@ model User {
 
   profile Profile?
   sessions Session[]
+  steamAccount SteamAccount?
 
   @@map("users")
 }
@@ -42,10 +47,38 @@ model Session {
   createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
 
   userId String @db.Uuid @map("user_id")
+  steamAuthAttempts SteamAuthAttempt[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+model SteamAccount {
+  userId String @id @db.Uuid @map("user_id")
+  steamId String @unique @map("steam_id")
+  createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("steam_accounts")
+}
+
+model SteamAuthAttempt {
+  id String @id @default(uuid()) @db.Uuid
+  purpose SteamAuthPurpose
+  browserTokenHash String @map("browser_token_hash")
+  sessionId String? @map("session_id")
+  steamId String? @map("steam_id")
+  createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz() @map("updated_at")
+  expiresAt DateTime @db.Timestamptz() @map("expires_at")
+
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("steam_auth_attempts")
 }
