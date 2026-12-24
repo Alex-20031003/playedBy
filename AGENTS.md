@@ -1,52 +1,56 @@
-# AGENTS.md
+# AGENTS.md — PlayedBy
 
-Apply these instructions from the main project folder containing the two sibling applications, `front/` and `back/`. PlayedBy is the working title. Use the user's current request to select the task. The implementation sequence below describes dependencies for the MVP.
+## 1. Scope and permissions
 
-## Permission to implement
+These instructions apply from the project root, which contains `front/` and `back/`. PlayedBy is a game-library and profile tracker. The current user request defines the task; the MVP roadmap is not permission to implement it automatically.
 
-Do not create, edit, or delete application code, tests, dependencies, configuration, migrations, or project directories until the user explicitly asks for that specific implementation. A request to discuss a part of the project or to "start with" an application is not permission to change files. Read-only inspection, review, and planning are allowed. If the intent to implement is unclear, ask the user before making changes.
+- Inspect, review and plan freely. Edit application code, tests, dependencies, configuration, migrations or directories only when the user explicitly requests that implementation. A discussion or “start with the frontend/backend” is not authorization to edit. Ask if intent is unclear.
+- Deliver the smallest complete, independently verifiable outcome. Scope each task to its owning application; when both are requested, verify their interaction.
+- Preserve existing user changes. Do not introduce unrelated features, dependencies, formatting or architectural changes.
 
-## Git workflow for every task
+## 2. Project architecture
 
-Treat one independently verifiable outcome as one task. Scope each task to the application that owns the change. For example, the backend can implement and test the wishlist endpoint. The frontend can then connect its button to that endpoint. When both applications are requested, verify the full interaction as well.
+```text
+playedby/
+├── AGENTS.md
+├── front/                  # Next.js web application
+│   └── src/
+│       ├── app/            # App Router routes
+│       ├── components/     # Shared UI, when needed
+│       └── lib/            # Shared helpers, when needed
+└── back/                   # NestJS REST API
+    ├── src/
+    │   ├── main.ts
+    │   ├── app.module.ts
+    │   └── modules/        # Domain modules
+    ├── prisma/
+    │   ├── schema.prisma
+    │   └── migrations/
+    └── test/               # API end-to-end tests
+```
 
-Use `main` for releases and `dev` for integrating completed tasks. Do not make task commits on either branch. Before starting a task, update local `dev` from `origin/dev` with a fast-forward pull, then create a dedicated branch from `dev`, such as `feat/auth`, `fix/session-expiry`, or `docs/git-workflow`. If the task already has a branch, continue on that branch. Keep each task's commits on its branch, push that branch, and integrate it into `dev` after its checks pass. Update `main` from `dev` only for a release.
+Each application owns its `package.json`, dependencies, environment configuration and scripts. Run commands from the owning application; use the package manager indicated by its lockfile. Do not import source code or generated types across the `front/` and `back/` boundary. The frontend consumes explicit backend REST contracts over HTTP through a configurable API base URL.
 
-Run Git commands in the repository that owns the affected files. Determine its root with `git rev-parse --show-toplevel` from the application directory. Use the task branch and its remote for the task commit and push.
+| Area | Technology / responsibility |
+| --- | --- |
+| Frontend | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui. TanStack Query when client mutations or refetching benefit from it. |
+| Backend | NestJS REST API; authentication, account linking, catalog lookups, library mutations and synchronization. |
+| Database | PostgreSQL + Prisma; backend owns schema, migrations, constraints and server-side session storage. |
+| Providers | IGDB for catalog search and metadata; Steam Web API for visible ownership, playtime and achievements. Provider secrets stay on the backend. |
 
-1. Before editing, inspect `git status --short --branch`, the current branch, its upstream, and any staged changes. Check whether the task branch already exists; otherwise create it from an up-to-date `dev`. Preserve other contributors' changes, including staged work.
-2. Identify the observable result. Inspect the relevant implementation, lockfile, migrations, and package scripts. Implement the smallest complete change that delivers the result.
-3. Run the applicable checks from the repository's scripts. For behavior changes, exercise the normal entry point and cover the failure case most likely to regress. Fix failures introduced by the task.
-4. Stage only task-owned files or hunks. Review the staged diff and run `git diff --cached --check`. If unrelated changes are already staged, isolate the task commit while preserving the existing index entries. Exclude credentials, local environment files, and unrelated edits.
-5. Commit the verified task with a concise English message describing the outcome, for example `feat(library): persist wishlist selections`. Include its migration and regression test in the same commit when applicable.
-6. **Push immediately after each task commit, before starting the next task.** Push the task branch to its configured upstream. For a new branch, set its upstream on the designated remote with `git push -u <remote> <branch>`. Confirm the push succeeded. Integrate the verified task branch into `dev`; never use a force push to do so.
-7. Report the result, checks run, task branch, short commit SHA, and push and integration status. If the remote is missing, access is denied, or the branch rejects the push, preserve the local commit and report the exact blocker. Never force-push shared history to make a task appear complete.
+### Frontend
 
-## Application boundaries
+- Use the standard Next.js `front/src/app/` structure. Do not add a separate `pages/` layer. Use `layout.tsx` and `page.tsx`; place routes at their URL paths (e.g. `catalog/page.tsx`, `library/page.tsx`, `u/[username]/page.tsx`). Render screens in their route pages. Add `loading.tsx` and `error.tsx` where appropriate.
+- Colocate route-specific components and helpers with their page. Move genuinely shared code to `src/components/` or `src/lib/`. Map `@/*` to `src/*`.
+- Default to Server Components, including public profiles. Use Client Components (`'use client'`) for interactivity or browser APIs: search, filters, forms, etc.
+- Fetch profile data from the backend API. Forward session credentials only to the project API when needed; never put personalized responses in shared caches.
 
-Keep `front/` and `back/` directly under the main project folder alongside this file. Each application owns its package.json, dependencies, environment configuration, and scripts for starting, testing, and building it. Run those scripts from the corresponding directory. The frontend consumes the backend's REST API over HTTP using a configurable base URL. Keep source imports inside their owning application, including TypeScript types and generated Prisma code.
+### Backend
 
-| Location | Responsibility |
-|---|---|
-| `front` | Use Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui. Render public profiles in Server Components. Use Client Components for search, filters, forms, and other interactions. Use TanStack Query when client-side mutations or refetching benefit from it. |
-| `back` | Use NestJS and REST. Keep authorization, account linking, catalog lookups, library mutations, and provider synchronization here. Serve guests through an explicit public profile response. |
-| Database | Use PostgreSQL and Prisma. Keep schema, migrations, constraints, and session storage under API ownership. |
-| Providers | Call IGDB for catalog search and metadata. Call the Steam Web API for visible ownership, playtime, and achievements. Keep provider credentials in the server environment. |
-
-Fetch profile data from the NestJS API. Forward session credentials only to the project API when a request requires them. Keep personalized responses out of shared caches. Use an established library to verify each sign-in protocol.
-
-## Frontend structure
-
-Use the Next.js App Router in `front/src/app/`. Put the root layout in `layout.tsx` and the home page in `page.tsx`. Create each route where its URL places it: `catalog/page.tsx`, `library/page.tsx`, and `u/[username]/page.tsx`. Render the screen directly in its page. Add `loading.tsx` or `error.tsx` when the route needs that behavior.
-
-Keep route-specific code next to its page. For example, `src/app/library/library-filters.tsx` can sit beside `src/app/library/page.tsx`. When several routes share a component or helper, use `src/components/` or `src/lib/` as needed. Map `@/*` to `src/*`. Use Server Components by default and put `'use client'` on components that need browser APIs or interactivity.
-
-## Backend and database structure
-
-- Organize NestJS by domain under `back/src/modules/`. For a library change, place the controller, service, and module together: `modules/library/library.controller.ts`, `library.service.ts`, and `library.module.ts` in the same directory. Put transport DTOs beside them under `dto/`, e.g. `dto/update-play-status.dto.ts`.
-- Controllers handle HTTP inputs, responses, and delegation. Services own use cases and transaction boundaries. Isolate provider-specific payloads and calls in adapters such as `modules/integrations/steam/steam.client.ts`. Share providers across modules through Nest module exports and dependency injection.
-- Keep bootstrap in `back/src/main.ts` and top-level module composition in `back/src/app.module.ts`. Keep the schema at `back/prisma/schema.prisma` and version SQL migrations in the adjacent `migrations/` directory.
-- Colocate unit tests with their subjects. Place API end-to-end scenarios under `back/test/`. Keep generated Prisma types inside the server boundary and expose explicit REST response shapes to the web app.
+- Organize by domain in `back/src/modules/`. Colocate controller, service, module and transport DTOs, e.g. `library/library.controller.ts`, `library/library.service.ts`, `library/library.module.ts`, `library/dto/update-play-status.dto.ts`.
+- Controllers handle HTTP input, output and delegation; services own use cases and transaction boundaries. Isolate provider-specific APIs and payload mapping in adapters, e.g. `modules/integrations/steam/steam.client.ts`. Share providers through Nest module exports and dependency injection.
+- Keep bootstrap in `src/main.ts` and module composition in `src/app.module.ts`. Version Prisma SQL migrations next to `prisma/schema.prisma`.
+- Colocate unit tests with their subjects. Place API end-to-end tests in `back/test/`. Do not expose generated Prisma types as frontend contracts.
 
 #### Backend endpoint workflow
 
@@ -60,70 +64,125 @@ Work through one endpoint at a time, from the HTTP request down to data access. 
 
 For Steam authentication, keep sign-in, linking and callback routes in the existing `AuthController`. Keep `SteamAuthService`, the OpenID provider and Steam-specific repositories in `modules/auth/steam/`.
 
-## Naming conventions
+## 3. Development workflow
 
-Use English for new identifiers. Framework-reserved names and existing external contracts take precedence over general file naming. Apply these project defaults to new code.
+### Git
+
+- `main`: releases only. `dev`: integration of completed tasks. Never make task commits directly on either branch.
+- Run Git from the repository that owns the affected files; resolve its root using `git rev-parse --show-toplevel` from the application directory.
+
+For every independently verifiable task:
+
+1. Inspect `git status --short --branch`, current branch, upstream and staged changes. Preserve existing work, including unrelated staged hunks.
+2. Reuse an existing task branch. Otherwise update local `dev` from `origin/dev` with a fast-forward pull and create a dedicated branch from it, e.g. `feat/auth`, `fix/session-expiry`, `docs/git-workflow`. If switching branches or updating `dev` would overwrite work, stop and report the blocker.
+3. Identify the observable result. Inspect relevant implementation, lockfile, migrations and package scripts before implementing.
+4. Run relevant checks and verify behavior (see section 6). Fix failures introduced by the task.
+5. Stage only task-owned files or hunks. Review the staged diff and run `git diff --cached --check`. Isolate unrelated staged work without discarding it. Exclude credentials and local environment files.
+6. Commit with a concise English message, e.g. `feat(library): persist wishlist selections`. Include the related migration and regression test when applicable.
+7. **Push immediately after each task commit, before starting another task.** Push to the configured upstream; for a new branch use `git push -u <remote> <branch>`. Confirm success, then integrate the verified task branch into `dev` using the repository's normal workflow. Never force-push shared history or bypass branch protection. Update `main` from `dev` only for releases.
+
+If a remote is unavailable, access is denied, or push/integration fails, preserve the local commit and report the exact blocker. Do not claim a push or merge succeeded unless verified.
+
+### Code conventions
+
+Use English identifiers. Follow the repository's formatter, ESLint and TypeScript configuration. Framework-reserved names and existing external contracts override project naming defaults.
 
 | Target | Convention | Examples |
-|---|---|---|
-| Source folders and file stems, including React components | `kebab-case` | `toggle-wishlist/`, `game-card.tsx`, `use-game-search.ts` |
-| React components, classes, interfaces, type aliases, Prisma models | `PascalCase`; use singular nouns for Prisma models | `GameCard`, `GameCardProps`, `LibraryService`, `UpdatePlayStatusDto`, `LibraryEntry` |
-| Variables, functions, parameters, properties, and REST JSON keys | `camelCase`; use verbs for operations and meaningful units for numbers | `syncSteamLibrary`, `gameId`, `playtimeMinutes` |
-| React hooks, event props, local handlers, boolean values | `use…`, `on…`, `handle…`, and a predicate such as `is…` or `can…` | `useGameSearch`, `onStatusChange`, `handleStatusChange`, `isWishlisted` |
-| Environment variables and named fixed configuration constants | `UPPER_SNAKE_CASE`; ordinary local `const` bindings stay camelCase | `STEAM_API_KEY`, `MAX_PAGE_SIZE`, `const pageSize` |
-| PostgreSQL tables and columns | Plural `snake_case` tables and `snake_case` columns. Map them from Prisma with `@@map` and `@map`. | `LibraryEntry` → `library_entries`, `playtimeMinutes` → `playtime_minutes` |
-| NestJS source and test files | `kebab-case.role.ts`, `*.spec.ts` for unit tests, `*.e2e-spec.ts` for API end-to-end tests | `steam-sync.service.ts`, `steam-sync.service.spec.ts`, `account-linking.e2e-spec.ts` |
-| Next.js route entries and URL segments | Reserved names for entries, kebab-case for static multiword segments, brackets for dynamic segments | `layout.tsx`, `loading.tsx`, `error.tsx`, `[username]/page.tsx`, `/account-settings` |
+| --- | --- | --- |
+| Source folders and file stems | `kebab-case` | `game-card.tsx`, `use-game-search.ts` |
+| Components, classes, interfaces, types, Prisma models | `PascalCase`; models use singular nouns | `GameCard`, `LibraryEntry` |
+| Variables, functions, parameters, properties, JSON keys | `camelCase`; action names use verbs, numbers use clear units | `syncSteamLibrary`, `playtimeMinutes` |
+| Hooks, event props, handlers, booleans | `use…`, `on…`, `handle…`, `is…` / `can…` | `useGameSearch`, `isWishlisted` |
+| Environment / fixed configuration constants | `UPPER_SNAKE_CASE`; ordinary local `const` stays `camelCase` | `STEAM_API_KEY`, `MAX_PAGE_SIZE` |
+| PostgreSQL | plural `snake_case` tables; `snake_case` columns; map via Prisma `@@map` / `@map` | `library_entries`, `playtime_minutes` |
+| NestJS files and tests | `kebab-case.role.ts`, `*.spec.ts`, `*.e2e-spec.ts` | `steam-sync.service.ts` |
+| Next.js route entries | reserved filenames; kebab-case URL segments; brackets for dynamic segments | `page.tsx`, `[username]`, `account-settings` |
 
-Use consistent acronym casing in project code: `steamId`, `igdbId`, `apiUrl`, and `SteamApiClient`. Preserve exact upstream spellings such as Steam's `appid` in provider payload types. Translate them once at the adapter boundary.
+Use consistent acronym casing (`steamId`, `igdbId`, `apiUrl`, `SteamApiClient`). Keep upstream names such as Steam's `appid` in provider payload types and translate them at the adapter boundary.
 
-## Code style
+- Use strict TypeScript for new code; validate untrusted `unknown` inputs at boundaries and return typed results. Reuse existing schemas/DTOs for the same contract.
+- Use `import type` for type-only dependencies. Prefer named exports except when a framework requires another form. Match import path casing exactly.
+- Keep rendering, network requests and provider transformations in the modules that own them. Extract helpers only for meaningful operations or duplicated behavior. Explain decisions in comments, not obvious implementation details.
 
-- Follow the repository's formatter, ESLint, and TypeScript configuration. Use the existing scripts to check touched packages. Keep formatting changes scoped to the task.
-- Use strict TypeScript for new code. Accept untrusted input as `unknown`, validate it at the boundary, and return a typed result. Reuse an existing schema or DTO for the same contract. Use `import type` for type-only dependencies.
-- Prefer named exports in application modules. Use the exports required by Next.js for route files. Match import path casing exactly so builds work on case-sensitive filesystems.
-- Keep React rendering, network calls, and provider-specific transformations in the modules that own them. Extract a helper when it names a meaningful operation or removes duplicated behavior. Keep comments focused on the reason for a decision, such as preserving a manual status during Steam sync.
+## 4. Domain and security rules
 
-### Upstream examples
+### Catalog and library
 
-Refer to these when changing a convention. The file casing and SQL naming table above records choices for this repository.
+- Give each game an internal ID. Identify provider records by source and external ID. Keep unmatched Steam AppIDs as distinct records; merge titles only with a stable, verified mapping.
+- Keep one library entry per user and game. A player can add a catalog game without owning it. Track manual additions separately from verified Steam ownership. Steam is the only connected gaming platform.
+- Play status is optional and user-controlled. Use `Want to play`, `Playing`, `Completed`, `On hold` or `Dropped`. Keep favorites and an optional personal rating (1–10) independent of play status. Never infer story completion from achievements or playtime.
+- Resolve the owner of every mutation from the active session. At `/u/[username]`, expose only public fields and games selected for display. Show the owner's rating alongside each visible rated game. Keep email, authentication identifiers, tokens and sessions private.
 
-- Next.js router locations and route entries: [Next.js project structure](https://nextjs.org/docs/app/getting-started/project-structure), [Next.js src directory](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder) and [Vercel blog starter](https://github.com/vercel/next.js/blob/canary/examples/blog-starter/src/app/page.tsx).
-- Component file and exported symbol casing: [shadcn/ui alert dialog](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/alert-dialog.tsx).
-- Nest module layout and role suffixes: [NestJS users module](https://github.com/nestjs/nest/blob/master/sample/05-sql-typeorm/src/users/users.module.ts).
-- Prisma model and field names, plus SQL mapping: [Prisma NestJS sample schema](https://github.com/prisma/prisma-examples/blob/latest/orm/nest/prisma/schema.prisma) and [database mapping](https://www.prisma.io/docs/orm/prisma-schema/data-model/database-mapping).
+### Authentication and account linking
 
-## Domain rules
+- Support registration with a unique username, email and password. Hash passwords with PasswordHasher. Accept either username or email in one login field. Use server-side sessions.
+- Verify Steam OpenID 2.0 callbacks with an established library. Store the verified SteamID as a string. Distinguish guest sign-in from linking Steam to an existing signed-in account.
+- Bind linking callbacks to the initiating session and operation. Enforce uniqueness of the external identity in PostgreSQL. Repeating the same link is safe. Reject conflicts without changing either account. Never merge accounts based on matching usernames or email addresses.
+- After linking, password and Steam sign-in must reach the same profile. Rotate session IDs after login, use an HttpOnly session cookie and protect state-changing requests against CSRF.
 
-- Give each catalog game an internal ID. Identify provider records by source and external ID. If an imported Steam AppID has no verified IGDB match, retain the Steam record and its AppID. Require a stable mapping before merging titles.
-- Enforce one library entry per user and game. Store wishlist membership independently from the optional play status: Want to play, Playing, Completed, or On hold. A game can be on the wishlist and in the play queue at the same time.
-- Track ownership per store and source. A single game can have both Steam and Epic ownership. Preserve the difference between a verified import and an entry added manually.
-- Resolve the owner of every mutation from the active session. Expose only public fields and games selected for display at `/u/[username]`. Keep email, authentication identifiers, tokens, and session data private.
+### Steam synchronization
 
-## Authentication and Steam synchronization
+- Import only from the active user's linked SteamID. Upsert ownership and available playtime in minutes by stable keys. Preserve manual entries, statuses, favorites and ratings across retries and concurrent requests.
+- Distinguish an empty successful result from private data, timeouts and provider errors. Preserve the last successful import on failure. Update the last-success timestamp only after persistence succeeds.
+- Load achievements for a selected game when supported. Distinguish zero unlocks, games without achievements and unavailable data.
 
-- Verify Google OpenID Connect and Steam OpenID 2.0 callbacks. Use the verified Google subject or SteamID as the external identity. Serialize SteamIDs as strings.
-- Bind a linking callback to the operation initiated by the signed-in user. Enforce uniqueness of provider and external identity in PostgreSQL. Repeating a link to the same user succeeds safely. A conflicting link preserves both accounts. Never merge accounts based on a matching email or username.
-- Signing in through either linked provider must open the same profile. Rotate the session identifier after login, use an HttpOnly session cookie, and apply CSRF protection to state-changing requests.
-- Sync only the SteamID linked to the active user. Upsert ownership and playtime in minutes by stable keys. Preserve manual play status, wishlist membership, and entries from other stores across retries and concurrent requests.
-- Distinguish an empty successful result from private data, a timeout, or a provider failure. Preserve the previous successful import on failure. Advance the last-success timestamp only after the new data has been persisted.
-- When implementing achievements, load them per selected Steam game. Distinguish a game without achievements, a player with zero unlocks, and unavailable provider data.
+## 5. Demo scope and UI direction
 
-## Implementation sequence and acceptance checks
+### Demo target — 28 December 2026
 
-Use these milestones when planning a larger request. Split each milestone into independently testable tasks and apply the Git workflow to each task.
+These are acceptance criteria, not a record of completed work. Split them into testable tasks and implement only the requested task.
 
-| Milestone | Acceptance check |
-|---|---|
-| Local setup | Web, API, and PostgreSQL start locally. Document the actual install, migrate, run, and check commands in the README. Verify IGDB search and Steam library access with development credentials when available. |
-| Identity | A player signs in, chooses a unique username, links the second provider, and reaches the original profile through either login. A provider already linked elsewhere produces a conflict. |
-| Catalog and tracker | Search supports pagination. Wishlist and play status can be changed independently and persist after reload. Epic, EA, and Ubisoft ownership can be recorded manually. |
-| Library and public profile | The owner can search, filter, and edit the library. A guest can open the public URL in a private browser window. The API rejects attempts to edit another user's collection. |
-| Steam import | Two imports produce one ownership record per game. Updated hours appear while the player's manual status survives. Private or unavailable data leaves the previous collection intact. |
-| Optional achievements | After the core flow works, display achievements for a selected Steam game. Leave social posts, comments, ratings, and additional automatic integrations for later requests. |
+| Area | Acceptance check |
+| --- | --- |
+| Local setup | Web, API and PostgreSQL start locally. Document actual install, migrate, run and check commands in the README. |
+| Landing and catalog | Guests can browse the landing page, search the game catalog and reach both authentication screens. |
+| Account | Register with username, email and password. Sign in with either identifier, retain the session on reload and sign out. |
+| Steam | Sign in with Steam or link it to an existing account. Reject conflicting links. Import the visible library twice without duplicates. Show a useful privacy message if access is restricted. |
 
-## Interface and verification
+**After the demo:** manual library tracking, favorites, personal ratings, public profiles, game details, achievements, email verification and password recovery. Written reviews are a later feature. Keep additional platform integrations and analytics dashboards out of this scope.
 
-Put “Currently playing” first on the public profile, followed by planned and completed games. Use compact rows in the library for store, playtime, and status. Give catalog cards separate wishlist and play-queue actions. Use a graphite background, blue accent, and prominent cover art. Handle loading, empty results, missing artwork, and provider errors.
+### UI direction
 
-Use the package manager selected by the lockfile. Run relevant type checks, lint, tests, and builds using the scripts that exist. Mock providers at the adapter boundary in automated tests. In the task report, distinguish live provider checks from tests that used fixtures.
+Use English interface copy. Follow the supplied PlayedBy landing and catalog references and the matching login and registration mockups. Preserve their open spacing, matte surfaces and restrained use of color. The following defaults can be adjusted for readability and responsive layouts.
+
+#### Visual system
+
+- Use a near-black graphite canvas (`#0D0D0F`), charcoal surfaces (`#19191C`), subtle borders (`#303034`), warm white headings (`#F5F5F0`) and muted gray supporting text (`#A3A3AA`). Use yellow (`#FFD323`) for primary actions, selected controls and progress. Set primary button text in near-black.
+- Keep the wordmark text-only and tightly spaced. Render **Played** in yellow and **By** in coral red (`#FF414D`). Use a bold, tightly tracked sans-serif for display headings and regular-weight body text. Geist is a suitable default.
+- Center content in a shared container up to 1280 px wide. Leave generous side gutters and roughly 120–160 px between major desktop sections. Keep controls compact with thin borders and modest corner rounding. Reserve pills for statuses and filters.
+- Use faint perspective grid lines along the outer edges of the hero and auth screens. Keep the center clear. Avoid glass effects, neon glows, glossy panels, heavy gradients and sidebars.
+
+#### Landing page and catalog
+
+1. **Header.** Align the wordmark left, `Catalog`, `Steam sync` and `My library` in the middle, and `Sign in` plus a yellow `Create account` action on the right. Send guests requesting their library through sign-in.
+2. **Hero.** Set “Your games.” and “One place.” on separate lines at left. Follow with short supporting copy, `Start your library` and `Connect Steam`. Show the five tracker statuses as a compact preview. At right, float a single yellow PlayedBy game case with a black inset, yellow controller outline and small wordmark. Keep clear space around it.
+3. **Steam panel.** Use a wide, rounded charcoal panel below the hero. Place “Bring your Steam library with you”, a short description and `Connect Steam` at left. At right, preview a few game rows with playtime, status and achievement progress. Label sample data clearly. Show actual sync results only when available.
+4. **Game catalog.** Align a large heading and short introduction above genre filters and search. Use four equal cards per row on wide screens. Each card shows artwork, title, genre, year and platforms. For missing artwork, use a muted color block with a large translucent initial. Offer `Add to library` when manual tracking is available.
+5. **Footer.** Use a thin top divider, wordmark, short description and copyright on the left. Group working links under `Product` and `Account` on the right.
+
+#### Login and registration
+
+Share a two-column layout across `/login` and `/register`. Place the form directly on the dark background at left. Keep the same yellow case, grid, header and footer aligned across both routes. The upper-right header action switches between the two pages.
+
+| Route | Form in reading order |
+| --- | --- |
+| `/login` | “Welcome back.” → `Sign in with Steam` → `or` → `Username or email` → `Password` with visibility toggle → yellow `Sign in`. Place `Forgot password?` beside the password label once recovery is available. |
+| `/register` | “Create account.” → `Continue with Steam` → `or` → `Username` → `Email` → `Password` with visibility toggle → yellow `Create account`. |
+
+Use a yellow final period in each heading. Keep labels visible above inputs. Place errors beside the affected field, prevent duplicate submissions and show pending states. Use a dark secondary button with the Steam mark for guest sign-in. For an authenticated user, `Connect Steam` links the account.
+
+#### Library and public profile after the demo
+
+Use compact rows for the game, status, playtime, achievement fraction and personal rating. Show currently playing, planned and completed titles first. Label the score with the profile owner's name to distinguish it from a catalog score. Use an em dash for missing ratings. Guests can view public entries but cannot edit them.
+
+#### Responsive behavior and motion
+
+- On narrow screens, prioritize text and forms. Stack the Steam panel, wrap filters and reduce the card grid to two columns or one. Shrink or hide decorative artwork before it crowds inputs.
+- Keep motion subtle. The grid may drift slowly, the case may float and the auth form may fade between routes. Respect reduced-motion preferences and keep the case stationary during form transitions.
+- Verify keyboard navigation, visible focus, readable contrast and mobile layouts. Cover loading, no results, private Steam data, missing images and recoverable errors. Hide unavailable actions or clearly mark them as previews. Never ship dead links.
+
+## 6. Verification and task report
+
+- Use the owning application's existing scripts for relevant type checks, lint, tests and builds. For behavioral changes, test the normal entry point and the failure case most likely to regress.
+- Mock external providers at adapter boundaries in automated tests. Clearly distinguish fixture-based tests from live provider checks. Report unavailable credentials and unrun checks honestly.
+- Finish each task with a concise report: result, checks and outcomes, task branch, short commit SHA, push status, integration status, and blockers (if any).
