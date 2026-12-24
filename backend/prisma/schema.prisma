@@ -24,6 +24,7 @@ model User {
 
 model Profile {
   userId String @unique @id @db.Uuid @map("user_id")
+  displayName String? @db.VarChar(64) @map("display_name")
   bio String? @db.Text()
   avatarUrl String? @db.Text() @map("avatar_url")
   updatedAt DateTime @updatedAt @db.Timestamptz() @map("updated_at")
