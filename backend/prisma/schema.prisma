@@ -59,7 +59,10 @@ model Session {
 model SteamAccount {
   userId String @id @db.Uuid @map("user_id")
   steamId String @unique @map("steam_id")
+  personaName String? @db.VarChar(128) @map("persona_name")
+  avatarUrl String? @db.Text() @map("avatar_url")
   createdAt DateTime @default(now()) @db.Timestamptz() @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz() @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
